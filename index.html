@@ -245,7 +245,8 @@ footer span{color:var(--ink-2)}
   let live = Object.assign({}, FALLBACK);
   let prev = null;           // previous reading, for the change chip
   let history = [];          // [{t, official, cash, cheque}]
-  let updatedAt = null;      // ISO string
+  let updatedAt = null;      // ISO string: when a price last changed
+  let checkedAt = null;      // ISO string: when prices were last checked
   let connected = false;
 
   let custom = parseFloat(store.get("lyd-custom")) || 10;
@@ -279,9 +280,10 @@ footer span{color:var(--ink-2)}
     const el = $("live");
     el.classList.remove("on","stale");
     if (!connected) { $("liveText").textContent = updatedAt ? ago(updatedAt) : "أسعار محفوظة"; return; }
-    const ageMin = updatedAt ? (Date.now() - new Date(updatedAt).getTime()) / 60000 : 1e9;
+    const seen = checkedAt || updatedAt;
+    const ageMin = seen ? (Date.now() - new Date(seen).getTime()) / 60000 : 1e9;
     el.classList.add(ageMin <= 120 ? "on" : "stale");
-    $("liveText").textContent = "مباشر · " + ago(updatedAt);
+    $("liveText").textContent = "مباشر · " + ago(seen);
     try {
       $("updatedAt").textContent = updatedAt ? new Date(updatedAt).toLocaleString("ar-LY", { weekday:"long", hour:"numeric", minute:"2-digit", day:"numeric", month:"long" }) : "—";
     } catch(e){ $("updatedAt").textContent = updatedAt || "—"; }
@@ -459,6 +461,7 @@ footer span{color:var(--ink-2)}
       ["official","cash","cheque"].forEach(k => { const v = num(d[k]); if (v) live[k] = v; });
       prev = d.prev && typeof d.prev === "object" ? d.prev : null;
       if (typeof d.updatedAt === "string") updatedAt = d.updatedAt;
+      if (typeof d.checkedAt === "string") checkedAt = d.checkedAt;
       if (Array.isArray(d.history)) history = d.history.filter(p => p && typeof p.t === "string").slice(-48);
       const newR = rate();
       render();
