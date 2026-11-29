@@ -33,4 +33,5 @@ jobs:
           git add rates.json
           git diff --cached --quiet && exit 0
           git commit -m "Update rates"
+          git pull --rebase
           git push

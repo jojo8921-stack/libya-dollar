@@ -216,7 +216,7 @@ footer span{color:var(--ink-2)}
   </div>
 
   <footer id="foot">
-    السعر الرسمي من مصرف ليبيا المركزي، والموازي والصكوك من تقارير سوق طرابلس. تتحدث الأسعار كل ساعة تلقائيًا.
+    السعر الرسمي من مصرف ليبيا المركزي، والموازي من عين ليبيا، والصكوك من تقارير أخبار ليبيا. الرسمي والموازي يتحدثان كل ساعة تلقائيًا.
     <br>آخر تحديث: <span id="updatedAt">—</span>
   </footer>
 </div>
@@ -247,6 +247,7 @@ footer span{color:var(--ink-2)}
   let history = [];          // [{t, official, cash, cheque}]
   let updatedAt = null;      // ISO string: when a price last changed
   let checkedAt = null;      // ISO string: when prices were last checked
+  let chequeAt = null;       // ISO string: when the cheque price was last read
   let connected = false;
 
   let custom = parseFloat(store.get("lyd-custom")) || 10;
@@ -280,7 +281,7 @@ footer span{color:var(--ink-2)}
     const el = $("live");
     el.classList.remove("on","stale");
     if (!connected) { $("liveText").textContent = updatedAt ? ago(updatedAt) : "أسعار محفوظة"; return; }
-    const seen = checkedAt || updatedAt;
+    const seen = (mode === "cheque" && chequeAt) ? chequeAt : (checkedAt || updatedAt);
     const ageMin = seen ? (Date.now() - new Date(seen).getTime()) / 60000 : 1e9;
     el.classList.add(ageMin <= 120 ? "on" : "stale");
     $("liveText").textContent = "مباشر · " + ago(seen);
@@ -462,6 +463,7 @@ footer span{color:var(--ink-2)}
       prev = d.prev && typeof d.prev === "object" ? d.prev : null;
       if (typeof d.updatedAt === "string") updatedAt = d.updatedAt;
       if (typeof d.checkedAt === "string") checkedAt = d.checkedAt;
+      if (typeof d.chequeAt === "string") chequeAt = d.chequeAt;
       if (Array.isArray(d.history)) history = d.history.filter(p => p && typeof p.t === "string").slice(-48);
       const newR = rate();
       render();

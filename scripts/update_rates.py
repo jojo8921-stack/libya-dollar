@@ -106,6 +106,8 @@ def main():
             v = None
         if sane(v, old[key]):
             new[key] = round(v, 3 if key == "official" else 2)
+            if key == "cheque":
+                data["chequeAt"] = now
         print(f"{key}: read={v} stored={old[key]} -> {new[key]}")
 
     changed = any(abs((new[k] or 0) - (old[k] or 0)) >= 0.0005 for k in new)
