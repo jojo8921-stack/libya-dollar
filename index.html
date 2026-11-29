@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="حاسبة سعر الدولار في ليبيا: رسمي، موازي، وصكوك، تتحدث كل ساعة.">
+<title>دينار ↔ دولار</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap">
+<style>
+/* Layout: one centered "device" column — live status, segmented rate picker, two currency rows with a swap button, trend card, keypad. */
+:root{
+  --bg:#f2f2f7;
+  --surface:#ffffff;
+  --surface-2:#f7f7fa;
+  --fill:rgba(118,118,128,.12);
+  --thumb:#ffffff;
+  --ink:#1c1c1e;
+  --ink-2:#6e6e73;
+  --ink-3:#aeaeb2;
+  --line:rgba(60,60,67,.12);
+  --accent:#0a84ff;
+  --accent-ink:#ffffff;
+  --key:#ffffff;
+  --key-ink:#1c1c1e;
+  --key-press:#e5e5ea;
+  --up:#e5484d;
+  --down:#30a46c;
+  --up-bg:rgba(229,72,77,.12);
+  --down-bg:rgba(48,164,108,.12);
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 30px rgba(0,0,0,.06);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Arabic","IBM Plex Sans Arabic","Inter","Segoe UI",system-ui,sans-serif;
+  --num:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#000000;--surface:#1c1c1e;--surface-2:#2c2c2e;--fill:rgba(118,118,128,.24);--thumb:#636366;
+    --ink:#f5f5f7;--ink-2:#98989d;--ink-3:#636366;--line:rgba(84,84,88,.5);
+    --key:#2c2c2e;--key-ink:#f5f5f7;--key-press:#3a3a3c;
+    --up:#ff6369;--down:#3dd68c;--up-bg:rgba(255,99,105,.16);--down-bg:rgba(61,214,140,.16);
+    --shadow:none;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#000000;--surface:#1c1c1e;--surface-2:#2c2c2e;--fill:rgba(118,118,128,.24);--thumb:#636366;
+  --ink:#f5f5f7;--ink-2:#98989d;--ink-3:#636366;--line:rgba(84,84,88,.5);
+  --key:#2c2c2e;--key-ink:#f5f5f7;--key-press:#3a3a3c;
+  --up:#ff6369;--down:#3dd68c;--up-bg:rgba(255,99,105,.16);--down-bg:rgba(61,214,140,.16);
+  --shadow:none;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;font-size:14px;
+  background:var(--bg);color:var(--ink);font-family:var(--font);
+  padding-block:28px 40px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-font-smoothing:antialiased;
+}
+.app{max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-inline:4px}
+.titles{display:flex;flex-direction:column;gap:4px}
+.eyebrow{font-size:13px;color:var(--ink-2);font-weight:500}
+h1{margin:0;font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.01em}
+
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--ink-2);
+  background:var(--surface);box-shadow:var(--shadow);padding:6px 10px;border-radius:999px;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ink-3);flex:none}
+.live.on .dot{background:var(--down);box-shadow:0 0 0 0 var(--down);animation:pulse 2s infinite}
+.live.stale .dot{background:#ff9f0a}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(48,164,108,.5)}70%{box-shadow:0 0 0 6px rgba(48,164,108,0)}100%{box-shadow:0 0 0 0 rgba(48,164,108,0)}}
+
+/* Segmented control */
+.seg{display:grid;grid-template-columns:repeat(4,1fr);background:var(--fill);border-radius:10px;padding:2px;position:relative}
+.seg button{appearance:none;border:0;background:transparent;color:var(--ink);font:500 13px/1 var(--font);
+  padding:9px 4px;border-radius:8px;cursor:pointer;position:relative;z-index:1}
+.seg .thumb{position:absolute;top:2px;bottom:2px;right:2px;border-radius:8px;background:var(--thumb);
+  box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04);transition:transform .32s cubic-bezier(.3,.7,.2,1)}
+.seg button[aria-pressed="true"]{font-weight:600}
+
+/* Converter card */
+.card{background:var(--surface);border-radius:22px;box-shadow:var(--shadow);position:relative}
+.row{display:flex;align-items:center;gap:14px;padding:20px}
+.row + .row{border-top:1px solid var(--line)}
+.flag{width:40px;height:40px;border-radius:50%;flex:none;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.flag svg{width:100%;height:100%;display:block}
+.cur{display:flex;flex-direction:column;gap:2px;min-width:0}
+.code{font:600 17px/1.2 var(--num)}
+.name{font-size:13px;color:var(--ink-2);white-space:nowrap}
+.amt{margin-inline-start:auto;text-align:left;direction:ltr;font-family:var(--num);font-weight:300;
+  font-size:clamp(28px,9vw,40px);letter-spacing:-.02em;font-variant-numeric:tabular-nums;
+  min-width:0;overflow-x:auto;white-space:nowrap;scrollbar-width:none;transition:color .4s}
+.amt::-webkit-scrollbar{display:none}
+.row.passive .amt{color:var(--ink-2)}
+.row.active .amt::after{content:"";display:inline-block;width:2px;height:.9em;background:var(--accent);margin-inline-start:2px;vertical-align:-.08em;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.amt.flash-up{color:var(--up)!important}
+.amt.flash-down{color:var(--down)!important}
+.swap{position:absolute;inset-inline-start:50%;top:50%;transform:translate(50%,-50%);
+  width:40px;height:40px;border-radius:50%;border:4px solid var(--surface);background:var(--accent);color:var(--accent-ink);
+  display:grid;place-items:center;cursor:pointer;transition:transform .35s cubic-bezier(.3,.7,.2,1)}
+.swap svg{width:18px;height:18px}
+.swap.spin{transform:translate(50%,-50%) rotate(180deg)}
+
+/* Trend card */
+.trend{background:var(--surface);border-radius:22px;box-shadow:var(--shadow);padding:16px 18px 12px;display:flex;flex-direction:column;gap:10px}
+.trend-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.trend-label{font-size:13px;color:var(--ink-2)}
+.trend-rate{display:flex;align-items:baseline;gap:8px;direction:ltr}
+.trend-rate b{font:600 28px/1 var(--num);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.trend-rate small{font-size:13px;color:var(--ink-2)}
+.chg{display:inline-flex;align-items:center;gap:3px;font:600 13px var(--num);padding:4px 8px;border-radius:7px;direction:ltr;font-variant-numeric:tabular-nums;background:var(--fill);color:var(--ink-2)}
+.chg.up{background:var(--up-bg);color:var(--up)}
+.chg.down{background:var(--down-bg);color:var(--down)}
+.spark{width:100%;height:64px;display:block}
+.spark-foot{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3);direction:ltr;font-variant-numeric:tabular-nums}
+.edit{appearance:none;border:0;background:none;color:var(--accent);font:500 13px var(--font);cursor:pointer;padding:4px 0}
+.rate-edit{display:flex;align-items:center;gap:10px}
+.rate-edit input{flex:1;min-width:0;border:0;background:var(--surface-2);color:var(--ink);border-radius:9px;padding:9px 12px;font:500 17px var(--num);direction:ltr;text-align:left}
+.rate-edit input:focus{outline:2px solid var(--accent);outline-offset:0}
+.rate-edit button{appearance:none;border:0;background:var(--accent);color:var(--accent-ink);font:600 14px var(--font);padding:9px 14px;border-radius:9px;cursor:pointer}
+
+/* Quick chips */
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{appearance:none;border:0;flex:none;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);
+  font:500 14px var(--num);padding:8px 14px;border-radius:999px;cursor:pointer;direction:ltr}
+
+/* Keypad */
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;direction:ltr}
+.key{appearance:none;border:0;background:var(--key);color:var(--key-ink);border-radius:16px;
+  font:400 26px/1 var(--num);height:60px;cursor:pointer;box-shadow:var(--shadow);
+  transition:background .12s,transform .08s;user-select:none}
+.key:active{background:var(--key-press);transform:scale(.97)}
+.key.fn{color:var(--accent);font-size:20px}
+.key svg{width:24px;height:24px;vertical-align:middle}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+footer{font-size:12px;line-height:1.6;color:var(--ink-3);text-align:center;padding-inline:12px;text-wrap:balance}
+footer span{color:var(--ink-2)}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="app" dir="rtl">
+  <header>
+    <div class="titles">
+      <span class="eyebrow" id="today">الجمعة 27 نوفمبر 2026</span>
+      <h1>دينار ↔ دولار</h1>
+    </div>
+    <span class="live" id="live"><span class="dot"></span><span id="liveText">جارٍ الاتصال…</span></span>
+  </header>
+
+  <div class="seg" role="group" aria-label="نوع السعر" id="seg">
+    <span class="thumb" id="thumb"></span>
+    <button type="button" data-k="official" id="seg-official">رسمي</button>
+    <button type="button" data-k="cash" id="seg-cash">موازي</button>
+    <button type="button" data-k="cheque" id="seg-cheque">صكوك</button>
+    <button type="button" data-k="custom" id="seg-custom">مخصص</button>
+  </div>
+
+  <div class="card">
+    <div class="row active" id="rowFrom">
+      <div class="flag" id="flagFrom"></div>
+      <div class="cur"><span class="code" id="codeFrom">USD</span><span class="name" id="nameFrom">دولار أمريكي</span></div>
+      <div class="amt" id="amtFrom">100</div>
+    </div>
+    <button class="swap" id="swap" type="button" aria-label="تبديل العملتين">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg>
+    </button>
+    <div class="row passive" id="rowTo">
+      <div class="flag" id="flagTo"></div>
+      <div class="cur"><span class="code" id="codeTo">LYD</span><span class="name" id="nameTo">دينار ليبي</span></div>
+      <div class="amt" id="amtTo" aria-live="polite">0</div>
+    </div>
+  </div>
+
+  <section class="trend" aria-label="حركة السعر">
+    <div class="trend-top">
+      <span class="trend-label" id="trendLabel">الموازي (نقدي)</span>
+      <span class="chg" id="chg">—</span>
+    </div>
+    <div class="trend-rate"><b id="rateVal">0</b><small>د.ل / $1</small></div>
+    <svg class="spark" id="spark" viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div class="spark-foot" id="sparkFoot"><span></span><span></span></div>
+    <button class="edit" id="editBtn" type="button" hidden>تعديل سعرك</button>
+    <div class="rate-edit" id="rateEdit" hidden>
+      <input id="rateInput" type="text" inputmode="decimal" autocomplete="off" aria-label="سعرك للدولار بالدينار">
+      <button type="button" id="saveRate">حفظ</button>
+    </div>
+  </section>
+
+  <div class="chips" id="chips"></div>
+
+  <div class="pad" id="pad">
+    <button class="key" type="button" data-v="1">1</button>
+    <button class="key" type="button" data-v="2">2</button>
+    <button class="key" type="button" data-v="3">3</button>
+    <button class="key" type="button" data-v="4">4</button>
+    <button class="key" type="button" data-v="5">5</button>
+    <button class="key" type="button" data-v="6">6</button>
+    <button class="key" type="button" data-v="7">7</button>
+    <button class="key" type="button" data-v="8">8</button>
+    <button class="key" type="button" data-v="9">9</button>
+    <button class="key fn" type="button" data-v=".">.</button>
+    <button class="key" type="button" data-v="0">0</button>
+    <button class="key fn" type="button" data-v="del" aria-label="حذف">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1Z"/><path d="m12 9 6 6M18 9l-6 6"/></svg>
+    </button>
+  </div>
+
+  <footer id="foot">
+    السعر الرسمي من مصرف ليبيا المركزي، والموازي والصكوك من تقارير سوق طرابلس. تتحدث الأسعار كل ساعة تلقائيًا.
+    <br>آخر تحديث: <span id="updatedAt">—</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  const FALLBACK = { official: 6.47, cash: 10.82, cheque: 11.10 };
+  const LABELS = { official:"السعر الرسمي", cash:"الموازي (نقدي)", cheque:"الصكوك", custom:"سعرك الخاص" };
+  const NAMES = { USD:"دولار أمريكي", LYD:"دينار ليبي" };
+  const FLAGS = {
+    USD:'<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="#fff"/><g fill="#b22234">'+
+      [0,6,12,18,24,30,36].map(y=>'<rect y="'+y+'" width="40" height="3"/>').join('')+
+      '</g><rect width="19" height="21" fill="#3c3b6e"/><g fill="#fff">'+
+      [[4,4],[10,4],[16,4],[7,8],[13,8],[4,12],[10,12],[16,12],[7,16],[13,16]].map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="1.1"/>').join('')+'</g></svg>',
+    LYD:'<svg viewBox="0 0 40 40"><rect width="40" height="10" fill="#e70013"/><rect y="10" width="40" height="20" fill="#000"/><rect y="30" width="40" height="10" fill="#239e46"/>'+
+      '<circle cx="19" cy="20" r="5" fill="#fff"/><circle cx="20.6" cy="20" r="4.1" fill="#000"/>'+
+      '<path fill="#fff" d="m24.6 17.6.7 1.6 1.7.1-1.3 1.1.4 1.7-1.5-.9-1.5.9.4-1.7-1.3-1.1 1.7-.1z"/></svg>'
+  };
+
+  const store = {
+    get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+    set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+  };
+
+  // live state from the shared store
+  let live = Object.assign({}, FALLBACK);
+  let prev = null;           // previous reading, for the change chip
+  let history = [];          // [{t, official, cash, cheque}]
+  let updatedAt = null;      // ISO string
+  let connected = false;
+
+  let custom = parseFloat(store.get("lyd-custom")) || 10;
+  let mode = store.get("lyd-mode") || "cash";
+  if (!["official","cash","cheque","custom"].includes(mode)) mode = "cash";
+  let from = store.get("lyd-from") === "LYD" ? "LYD" : "USD";
+  let input = "100";
+
+  const $ = id => document.getElementById(id);
+  const fmt = (n, max) => Number(n).toLocaleString("en-US", { maximumFractionDigits: max, minimumFractionDigits: 0 });
+  const rate = () => mode === "custom" ? custom : live[mode];
+
+  function fmtInput(s){
+    if (s === "") return "0";
+    const [i, d] = s.split(".");
+    const head = Number(i || 0).toLocaleString("en-US");
+    return d !== undefined ? head + "." + d : head;
+  }
+
+  function ago(iso){
+    if (!iso) return "";
+    const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    if (m < 1) return "الآن";
+    if (m < 60) return "منذ " + m + " د";
+    const h = Math.floor(m / 60);
+    if (h < 24) return "منذ " + h + " س";
+    return "منذ " + Math.floor(h / 24) + " يوم";
+  }
+
+  function renderLive(){
+    const el = $("live");
+    el.classList.remove("on","stale");
+    if (!connected) { $("liveText").textContent = updatedAt ? ago(updatedAt) : "أسعار محفوظة"; return; }
+    const ageMin = updatedAt ? (Date.now() - new Date(updatedAt).getTime()) / 60000 : 1e9;
+    el.classList.add(ageMin <= 120 ? "on" : "stale");
+    $("liveText").textContent = "مباشر · " + ago(updatedAt);
+    try {
+      $("updatedAt").textContent = updatedAt ? new Date(updatedAt).toLocaleString("ar-LY", { weekday:"long", hour:"numeric", minute:"2-digit", day:"numeric", month:"long" }) : "—";
+    } catch(e){ $("updatedAt").textContent = updatedAt || "—"; }
+  }
+
+  function renderTrend(){
+    $("trendLabel").textContent = LABELS[mode];
+    $("rateVal").textContent = fmt(rate(), 3);
+    const chg = $("chg");
+    chg.className = "chg";
+    $("editBtn").hidden = mode !== "custom";
+    if (mode === "custom") $("rateEdit").hidden = $("rateEdit").hidden;
+    else $("rateEdit").hidden = true;
+
+    if (mode !== "custom" && prev && typeof prev[mode] === "number") {
+      const d = live[mode] - prev[mode];
+      const pct = prev[mode] ? (d / prev[mode]) * 100 : 0;
+      if (Math.abs(d) < 0.0005) chg.textContent = "بدون تغيير";
+      else {
+        chg.classList.add(d > 0 ? "up" : "down");
+        chg.textContent = (d > 0 ? "▲ " : "▼ ") + fmt(Math.abs(d), 3) + " (" + fmt(Math.abs(pct), 2) + "%)";
+      }
+    } else chg.textContent = mode === "custom" ? "يدوي" : "—";
+
+    // sparkline
+    const svg = $("spark");
+    const pts = mode === "custom" ? [] : history.filter(h => typeof h[mode] === "number").slice(-48);
+    const foot = $("sparkFoot").children;
+    if (pts.length < 2) {
+      svg.innerHTML = '<line x1="0" y1="32" x2="300" y2="32" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="4 5"/>';
+      foot[0].textContent = mode === "custom" ? "" : "يظهر الرسم بعد عدة تحديثات";
+      foot[1].textContent = "";
+      return;
+    }
+    const vals = pts.map(p => p[mode]);
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    if (hi - lo < 0.01) { lo -= 0.05; hi += 0.05; }
+    const pad = 6, W = 300, H = 64;
+    const x = i => (i / (pts.length - 1)) * W;
+    const y = v => pad + (1 - (v - lo) / (hi - lo)) * (H - pad * 2);
+    const line = vals.map((v,i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1)).join(" ");
+    const up = vals[vals.length-1] >= vals[0];
+    const col = up ? "var(--up)" : "var(--down)";
+    const last = vals.length - 1;
+    svg.innerHTML =
+      '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity=".22"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs>' +
+      '<path d="'+line+' L'+W+' '+H+' L0 '+H+' Z" fill="url(#g)"/>' +
+      '<path d="'+line+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+      '<circle cx="'+x(last).toFixed(1)+'" cy="'+y(vals[last]).toFixed(1)+'" r="3.5" fill="'+col+'"/>';
+    const t = s => { try { return new Date(s).toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" }); } catch(e){ return ""; } };
+    foot[0].textContent = t(pts[0].t) + "  ·  " + fmt(lo < hi - 0.1 ? Math.min(...vals) : vals[0], 2);
+    foot[1].textContent = fmt(Math.max(...vals), 2) + "  ·  " + t(pts[last].t);
+  }
+
+  function render(){
+    const to = from === "USD" ? "LYD" : "USD";
+    const r = rate();
+    const val = parseFloat(input || "0") || 0;
+    const out = from === "USD" ? val * r : val / r;
+
+    $("codeFrom").textContent = from; $("nameFrom").textContent = NAMES[from]; $("flagFrom").innerHTML = FLAGS[from];
+    $("codeTo").textContent = to;     $("nameTo").textContent = NAMES[to];     $("flagTo").innerHTML = FLAGS[to];
+    $("amtFrom").textContent = fmtInput(input);
+    $("amtTo").textContent = fmt(out, 2);
+
+    document.querySelectorAll("#seg button").forEach((b, i) => {
+      const on = b.dataset.k === mode;
+      b.setAttribute("aria-pressed", on);
+      if (on) placeThumb(i);
+    });
+
+    const chipVals = from === "USD" ? [50,100,500,1000,5000] : [100,500,1000,5000,10000];
+    $("chips").innerHTML = chipVals.map(v => '<button class="chip" type="button" data-c="'+v+'">'+fmt(v,0)+' '+(from==="USD"?"$":"د.ل")+'</button>').join("");
+    renderTrend();
+    renderLive();
+  }
+
+  function placeThumb(i){
+    const w = ($("seg").clientWidth - 4) / 4;
+    const t = $("thumb");
+    t.style.width = w + "px";
+    t.style.transform = "translateX(" + (-i * w) + "px)";
+  }
+
+  function flash(dir){
+    const el = $("amtTo");
+    el.classList.remove("flash-up","flash-down");
+    void el.offsetWidth;
+    el.classList.add(dir > 0 ? "flash-up" : "flash-down");
+    setTimeout(() => el.classList.remove("flash-up","flash-down"), 1600);
+  }
+
+  function press(v){
+    if (v === "del") input = input.slice(0, -1);
+    else if (v === ".") { if (!input.includes(".")) input = (input || "0") + "."; }
+    else {
+      const dec = input.split(".")[1];
+      if (dec !== undefined && dec.length >= 2) return;
+      if (input.replace(".","").length >= 12) return;
+      input = input === "0" ? v : input + v;
+    }
+    render();
+  }
+
+  $("pad").addEventListener("click", e => { const b = e.target.closest(".key"); if (b) press(b.dataset.v); });
+  let hold;
+  const del = document.querySelector('[data-v="del"]');
+  del.addEventListener("pointerdown", () => { hold = setTimeout(() => { input = ""; render(); }, 550); });
+  ["pointerup","pointerleave","pointercancel"].forEach(ev => del.addEventListener(ev, () => clearTimeout(hold)));
+
+  $("chips").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) { input = b.dataset.c; render(); } });
+
+  $("seg").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    mode = b.dataset.k; store.set("lyd-mode", mode);
+    render();
+    if (mode === "custom") openEdit();
+  });
+
+  $("swap").addEventListener("click", () => {
+    const r = rate(), val = parseFloat(input || "0") || 0;
+    const out = from === "USD" ? val * r : val / r;
+    from = from === "USD" ? "LYD" : "USD";
+    store.set("lyd-from", from);
+    input = out ? String(Math.round(out * 100) / 100) : "";
+    $("swap").classList.toggle("spin");
+    render();
+  });
+
+  function openEdit(){
+    $("rateEdit").hidden = false;
+    $("rateInput").value = custom;
+    $("rateInput").focus(); $("rateInput").select();
+  }
+  $("editBtn").addEventListener("click", () => $("rateEdit").hidden ? openEdit() : ($("rateEdit").hidden = true));
+  function saveRate(){
+    const v = parseFloat(String($("rateInput").value).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(",", "."));
+    if (!(v > 0)) { $("rateInput").focus(); return; }
+    custom = v; store.set("lyd-custom", String(v));
+    $("rateEdit").hidden = true; render();
+  }
+  $("saveRate").addEventListener("click", saveRate);
+  $("rateInput").addEventListener("keydown", e => { if (e.key === "Enter") saveRate(); e.stopPropagation(); });
+
+  document.addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT") return;
+    if (/^[0-9]$/.test(e.key)) press(e.key);
+    else if (e.key === "." || e.key === ",") press(".");
+    else if (e.key === "Backspace") press("del");
+    else if (e.key === "Escape") { input = ""; render(); }
+  });
+
+  window.addEventListener("resize", render);
+  setInterval(renderLive, 30000);
+  try {
+    $("today").textContent = new Date().toLocaleDateString("ar-LY", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+  } catch(e){}
+
+  // restore last-seen live rates for an instant first frame
+  try {
+    const c = JSON.parse(store.get("lyd-live") || "null");
+    if (c && c.rates) { Object.assign(live, c.rates); prev = c.prev || null; history = c.history || []; updatedAt = c.updatedAt || null; }
+  } catch(e){}
+  render();
+
+  // live rates from rates.json (updated hourly), checked every 5 minutes
+  const num = v => (typeof v === "number" && v > 0 && v < 1000) ? v : null;
+  async function pull(){
+    try {
+      const res = await fetch("rates.json?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) throw new Error(res.status);
+      const d = await res.json();
+      connected = true;
+      const oldR = rate();
+      ["official","cash","cheque"].forEach(k => { const v = num(d[k]); if (v) live[k] = v; });
+      prev = d.prev && typeof d.prev === "object" ? d.prev : null;
+      if (typeof d.updatedAt === "string") updatedAt = d.updatedAt;
+      if (Array.isArray(d.history)) history = d.history.filter(p => p && typeof p.t === "string").slice(-48);
+      const newR = rate();
+      render();
+      if (Math.abs(newR - oldR) > 0.0005 && mode !== "custom") flash(newR - oldR);
+      store.set("lyd-live", JSON.stringify({ rates: live, prev, history, updatedAt }));
+    } catch(e) {
+      connected = false; renderLive();
+    }
+  }
+  pull();
+  setInterval(pull, 5 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) pull(); });
+})();
+</script>
+</body>
+</html>
