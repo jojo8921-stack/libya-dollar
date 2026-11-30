@@ -1,0 +1,37 @@
+name: Post to Facebook
+
+on:
+  schedule:
+    - cron: "0 8 * * *"    # 10:00 Libya time
+    - cron: "0 16 * * *"   # 18:00 Libya time
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Show the post without publishing it"
+        type: boolean
+        default: true
+
+concurrency:
+  group: post-facebook
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Refresh rates first
+        run: python scripts/update_rates.py || true
+
+      - name: Publish post
+        env:
+          FB_PAGE_ID: "61597041182915"
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '1' || '0' }}
+        run: python scripts/post_facebook.py
