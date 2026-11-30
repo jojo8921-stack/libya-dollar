@@ -31,7 +31,7 @@ jobs:
 
       - name: Publish post
         env:
-          FB_PAGE_ID: "61597041182915"
+          FB_PAGE_ID: "1631794523344700"
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '1' || '0' }}
         run: python scripts/post_facebook.py
