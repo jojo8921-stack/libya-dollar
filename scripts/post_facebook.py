@@ -90,11 +90,20 @@ def main():
     message = build_message(data, now)
     print(message)
 
-    if os.environ.get("DRY_RUN") == "1":
-        print("\n[dry run: not published]")
-        return
     page_id = os.environ.get("FB_PAGE_ID")
     token = os.environ.get("FB_PAGE_TOKEN")
+    if os.environ.get("DRY_RUN") == "1":
+        print("\n[dry run: not published]")
+        if page_id and token:
+            q = urllib.parse.urlencode({"fields": "name", "access_token": token})
+            try:
+                with urllib.request.urlopen(f"{GRAPH}/{page_id}?{q}", timeout=30) as r:
+                    print("token check: OK, page =", json.loads(r.read()).get("name"))
+            except urllib.error.HTTPError as e:
+                err = json.loads(e.read() or b"{}").get("error", {})
+                print(f"token check: FAILED: {err.get('message', e)} (code {err.get('code')})")
+                sys.exit(1)
+        return
     if not page_id or not token:
         print("\nFB_PAGE_TOKEN is not set yet; skipping publish.")
         return
