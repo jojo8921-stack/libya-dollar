@@ -99,6 +99,19 @@ def main():
             try:
                 with urllib.request.urlopen(f"{GRAPH}/{page_id}?{q}", timeout=30) as r:
                     print("token check: OK, page =", json.loads(r.read()).get("name"))
+                dq = urllib.parse.urlencode({"input_token": token, "access_token": token})
+                with urllib.request.urlopen(f"{GRAPH}/debug_token?{dq}", timeout=30) as r:
+                    info = json.loads(r.read()).get("data", {})
+                exp = info.get("expires_at")
+                kind = info.get("type")
+                if not exp:
+                    print(f"token expiry: never ({kind})")
+                else:
+                    when = datetime.fromtimestamp(exp, LIBYA)
+                    print(f"token expiry: {when:%Y-%m-%d %H:%M} ({kind})")
+                    if when - datetime.now(LIBYA) < timedelta(days=30):
+                        print("token check: FAILED: this key expires soon; make a never-expiring Page key")
+                        sys.exit(1)
             except urllib.error.HTTPError as e:
                 err = json.loads(e.read() or b"{}").get("error", {})
                 print(f"token check: FAILED: {err.get('message', e)} (code {err.get('code')})")
